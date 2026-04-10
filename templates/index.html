@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Procura de Caminhos em Portugal</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <h1>Procura de Caminhos</h1>
+      <p class="subtitle">Portugal — Métodos de Procura, OCR e LLM</p>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- STEP 1: LOGIN -->
+    <section class="card" id="section-login">
+      <div class="step-label">Passo 1</div>
+      <h2>Login — Matrícula</h2>
+
+      <div class="upload-area" id="upload-area">
+        <input type="file" id="file-input" accept="image/*" style="position:absolute;opacity:0;width:100%;height:100%;top:0;left:0;cursor:pointer;z-index:2">
+        <div class="upload-icon">&#128247;</div>
+        <p>Clica ou arrasta uma foto da matrícula</p>
+        <span class="upload-hint">JPG, PNG — máx. 5MB</span>
+      </div>
+
+        <div class="divider">ou</div>
+
+        <div class="manual-input">
+          <label for="matricula-manual">Introduz manualmente</label>
+          <div class="input-row">
+            <input type="text" id="matricula-manual" placeholder="AA-00-AA" maxlength="9">
+            <button id="btn-login-manual" class="btn-primary">Entrar</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ocr-result" class="result-box hidden"></div>
+      <div id="login-status" class="status-badge hidden"></div>
+    </section>
+
+    <!-- STEP 2: PROCURA -->
+    <section class="card locked" id="section-procura">
+      <div class="step-label">Passo 2</div>
+      <h2>Procura de Caminho</h2>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="select-origem">Cidade de origem</label>
+          <select id="select-origem"><option value="">Seleciona...</option></select>
+        </div>
+        <div class="swap-btn" id="btn-swap" title="Trocar cidades">&#8644;</div>
+        <div class="form-group">
+          <label for="select-destino">Cidade de destino</label>
+          <select id="select-destino"><option value="">Seleciona...</option></select>
+        </div>
+      </div>
+
+      <div class="algo-grid">
+        <label class="algo-card" data-algo="ucs">
+          <input type="radio" name="algoritmo" value="ucs">
+          <div class="algo-badge blind">Cega</div>
+          <div class="algo-name">Custo Uniforme</div>
+          <div class="algo-desc">Garante o caminho mais curto</div>
+        </label>
+        <label class="algo-card" data-algo="dls">
+          <input type="radio" name="algoritmo" value="dls">
+          <div class="algo-badge blind">Cega</div>
+          <div class="algo-name">Prof. Limitada</div>
+          <div class="algo-desc">Explora em profundidade</div>
+        </label>
+        <label class="algo-card" data-algo="greedy">
+          <input type="radio" name="algoritmo" value="greedy">
+          <div class="algo-badge heur">Heurística</div>
+          <div class="algo-name">Sôfrega</div>
+          <div class="algo-desc">Rápida, guiada por h(n)</div>
+        </label>
+        <label class="algo-card selected" data-algo="astar">
+          <input type="radio" name="algoritmo" value="astar" checked>
+          <div class="algo-badge heur">Heurística</div>
+          <div class="algo-name">A*</div>
+          <div class="algo-desc">Ótima e eficiente</div>
+        </label>
+      </div>
+
+      <div id="dls-options" class="dls-extra hidden">
+        <label for="dls-limite">Limite de profundidade</label>
+        <input type="number" id="dls-limite" value="10" min="1" max="50">
+      </div>
+
+      <button id="btn-procurar" class="btn-primary btn-large">Procurar caminho</button>
+    </section>
+
+    <!-- STEP 3: RESULTADO -->
+    <section class="card hidden" id="section-resultado">
+      <div class="step-label">Resultado</div>
+      <h2 id="resultado-titulo">Caminho encontrado</h2>
+
+      <div class="resultado-stats">
+        <div class="stat-card">
+          <div class="stat-label">Distância total</div>
+          <div class="stat-value" id="stat-distancia">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Cidades no caminho</div>
+          <div class="stat-value" id="stat-cidades">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Iterações</div>
+          <div class="stat-value" id="stat-iteracoes">—</div>
+        </div>
+      </div>
+
+      <div class="path-display" id="path-display"></div>
+
+      <details class="iteracoes-details">
+        <summary>Ver todas as iterações</summary>
+        <div class="iteracoes-list" id="iteracoes-list"></div>
+      </details>
+
+      <button id="btn-atracoes" class="btn-secondary">Ver atrações das cidades</button>
+    </section>
+
+    <!-- STEP 4: ATRAÇÕES -->
+    <section class="card hidden" id="section-atracoes">
+      <div class="step-label">Atrações turísticas</div>
+      <h2>O que visitar</h2>
+      <div id="atracoes-container"></div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Trabalho Prático Final · Métodos de Procura, OCR e LLM</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
