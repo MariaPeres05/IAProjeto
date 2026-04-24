@@ -85,6 +85,24 @@ function configurarLogin() {
       fileInput.value = "";
     }
   });
+
+  // Login manual
+  btnManual.addEventListener("click", () => {
+    const val = inputManual.value.trim().toUpperCase();
+    
+    // Regex para os formatos portugueses (AA-00-00, 00-00-AA, 00-AA-00, AA-00-AA)
+    const regex = /^([A-Z]{2}-\d{2}-\d{2}|\d{2}-\d{2}-[A-Z]{2}|\d{2}-[A-Z]{2}-\d{2}|[A-Z]{2}-\d{2}-[A-Z]{2})$/;
+    
+    if (regex.test(val)) {
+      fazerLogin(val, "manual");
+    } else {
+      alert("Formato de matrícula inválido. Usa o formato XX-XX-XX (ex: AA-00-AA).");
+    }
+  });
+
+  inputManual.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") btnManual.click();
+  });
 }
 
 async function processarImagem(file) {

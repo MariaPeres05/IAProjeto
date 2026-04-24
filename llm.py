@@ -20,6 +20,7 @@
 
 import requests
 import json
+from ddgs import DDGS
 
 
 # ------------------------------------------------------------------
@@ -34,41 +35,70 @@ MODELO        = "llama3.2"   # podes mudar para "mistral" ou outro
 # FUNÇÃO PRINCIPAL
 # ------------------------------------------------------------------
 
+def pesquisar_atracoes_web(cidade):
+    """
+    Pesquisa na web pelas 3 principais atrações turísticas de uma cidade.
+    Devolve uma string com os snippets encontrados para servir de contexto ao LLM.
+    """
+    print(f"A pesquisar na web por atrações em {cidade}...")
+    try:
+        with DDGS() as ddgs:
+            # Pesquisa por atrações específicas da cidade
+            query = f"principais pontos turísticos em {cidade} Portugal centro histórico"
+            resultados = ddgs.text(query, max_results=8)
+            
+            # Combina os snippets num único bloco de texto
+            contexto = ""
+            for i, r in enumerate(resultados, 1):
+                contexto += f"[{i}] {r['body']}\n"
+            return contexto if contexto else "Nenhum resultado encontrado."
+    except Exception as e:
+        print(f"Erro na pesquisa web: {e}")
+        return "Erro ao aceder à web para dados em tempo real."
+
+
 def obter_atracoes(cidade):
     """
-    Pergunta ao LLM local quais são as 3 principais atrações de uma cidade.
-
-    Parâmetros:
-        cidade (str): nome da cidade portuguesa
-                      Ex: "Lisboa", "Porto", "Évora"
-
-    Devolve:
-        str: resposta do LLM com as 3 atrações
-             ou None se o Ollama não estiver disponível
+    Pergunta ao LLM local quais são as 3 principais atrações de uma cidade,
+    usando dados reais pesquisados na web no momento.
     """
 
     print(f"\n{'='*50}")
     print(f"  ATRAÇÕES DE {cidade.upper()}")
     print(f"{'='*50}")
 
-    # Verifica se o Ollama está a correr
+    # 1. Pesquisa Web em tempo real para obter factos
+    contexto_factual = pesquisar_atracoes_web(cidade)
+
+    # 2. Verifica se o Ollama está a correr
     if not ollama_disponivel():
         print("AVISO: Ollama não está a correr.")
-        print("Inicia o Ollama e tenta novamente.")
-        print("A usar resposta de demonstração...")
+        print("A usar resposta de demonstração baseada na pesquisa...")
+        # Se o Ollama falhar, podemos tentar formatar o contexto nós mesmos ou usar a demo
         return resposta_demo(cidade)
 
-    # Constrói o prompt — instruções claras para o LLM
-    prompt = f"""És um guia turístico especializado em Portugal.
-Lista as 3 principais atrações turísticas de {cidade}, Portugal.
-Para cada atração, dá uma descrição curta de 1 frase.
-Responde em português, de forma direta e concisa.
-Formato:
+    # 3. Constrói o prompt com RAG (Retrieval Augmented Generation)
+    prompt = f"""Instruções:
+- És um guia turístico de Portugal.
+- Usa EXCLUSIVAMENTE o 'Contexto Factual' abaixo para listar 3 atrações de {cidade}.
+- CRÍTICO: Ignora atrações que o contexto mencione mas que não sejam em {cidade}.
+- Escreve TUDO em Português de Portugal (PT-PT) puro. 
+- REGRAS PT-PT: Usa "casa de banho" (não "banheiro"), "equipa" (não "time"), "ecrã" (não "tela").
+- Usa os nomes oficiais portugueses.
+- Para cada atração, escreve uma descrição curta de apenas 1 frase.
+- Responde APENAS as 3 linhas no formato pedido.
+- NÃO incluas introduções, saudações ou explicações.
+- Indica apenas atrações turísticas que se encontrem realmente dentro da cidade pedida.
+
+Contexto Factual:
+{contexto_factual}
+
+Formato de Resposta:
 1. [Nome da atração]: [descrição curta]
 2. [Nome da atração]: [descrição curta]
 3. [Nome da atração]: [descrição curta]"""
 
-    print(f"A consultar LLM local ({MODELO})...")
+    print(f"A consultar LLM local ({MODELO}) com dados da web...")
 
     try:
         # Envia o pedido ao Ollama
@@ -77,40 +107,50 @@ Formato:
             json={
                 "model":  MODELO,
                 "prompt": prompt,
-                "stream": False       # recebe tudo de uma vez
+                "stream": False,
+                "options": {
+                    "temperature": 0  # baixa criatividade para ser mais factual
+                }
             },
-            timeout=60                # espera até 60 segundos
+            timeout=60
         )
 
-        # Verifica se correu bem
         resposta.raise_for_status()
-
-        # Extrai o texto da resposta
         dados = resposta.json()
         texto = dados.get("response", "").strip()
 
-        if texto:
-            print(f"\nResposta do LLM:\n")
-            print(texto)
-            return texto
+        # Limpeza e filtragem robusta das 3 linhas
+        linhas_brutas = [l.strip() for l in texto.split('\n') if l.strip()]
+        linhas_validas = []
+        
+        for l in linhas_brutas:
+            # Aceita linhas que começam por número (ex: "1. " ou "1 - ")
+            if l[0].isdigit() and ('.' in l[:3] or '-' in l[:3]):
+                linhas_validas.append(l)
+            # Se não tem número mas tem ':' (Nome: Descrição), adiciona numeração
+            elif ':' in l and len(linhas_validas) < 3:
+                linhas_validas.append(f"{len(linhas_validas)+1}. {l}")
+
+        # Se ainda faltarem linhas, tenta usar as primeiras do texto bruto
+        if len(linhas_validas) < 3:
+            for l in linhas_brutas:
+                if len(linhas_validas) >= 3: break
+                if l not in linhas_validas:
+                    linhas_validas.append(f"{len(linhas_validas)+1}. {l}")
+        
+        resultado_final = "\n".join(linhas_validas[:3])
+
+        if resultado_final and len(linhas_validas) >= 1:
+            print(f"\nResposta do LLM (Baseada em dados reais):\n")
+            print(resultado_final)
+            return resultado_final
         else:
-            print("O LLM devolveu uma resposta vazia.")
-            return None
-
-    except requests.exceptions.ConnectionError:
-        print("ERRO: Não foi possível ligar ao Ollama.")
-        print("Certifica-te que o Ollama está instalado e a correr.")
-        print("A usar resposta de demonstração...")
-        return resposta_demo(cidade)
-
-    except requests.exceptions.Timeout:
-        print("ERRO: O LLM demorou demasiado a responder (>60s).")
-        print("Tenta novamente ou usa um modelo mais pequeno.")
-        return None
+            print("O LLM não gerou uma resposta válida. A usar demo...")
+            return resposta_demo(cidade)
 
     except Exception as e:
-        print(f"ERRO inesperado: {e}")
-        return None
+        print(f"ERRO ao consultar LLM: {e}")
+        return resposta_demo(cidade)
 
 
 def obter_atracoes_cidades(lista_cidades):

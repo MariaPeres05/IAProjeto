@@ -3,3 +3,6 @@ pip install opencv-python
 pip install requests
 ollama pull llama3.2
 pip install flask
+pip install duckduckgo_search
+pip install ddgs
+

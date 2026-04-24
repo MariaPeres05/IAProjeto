@@ -28,7 +28,7 @@ from grafo_cidades import obter_vizinhos, obter_heuristica
 
 def custo_uniforme(origem, destino):
     print(f"\n{'='*55}")
-    print(f"  CUSTO UNIFORME: {origem} → {destino}")
+    print(f"  CUSTO UNIFORME: {origem} -> {destino}")
     print(f"{'='*55}")
 
     # A fila guarda: (custo_total, cidade_atual, caminho_percorrido)
@@ -54,8 +54,8 @@ def custo_uniforme(origem, destino):
 
         # Chegámos ao destino!
         if cidade == destino:
-            print(f"\n  ✓ Destino encontrado!")
-            print(f"  Caminho: {' → '.join(caminho)}")
+            print(f"\n  [OK] Destino encontrado!")
+            print(f"  Caminho: {' -> '.join(caminho)}")
             print(f"  Distância total: {custo} km")
             return caminho, custo, iteracoes
 
@@ -66,7 +66,7 @@ def custo_uniforme(origem, destino):
                 heapq.heappush(fila, (novo_custo, vizinho, caminho + [vizinho]))
 
     # Se chegou aqui, não existe caminho
-    print("  ✗ Não foi encontrado caminho.")
+    print("  [!] Não foi encontrado caminho.")
     return None, float('inf'), iteracoes
 
 
@@ -79,7 +79,7 @@ def custo_uniforme(origem, destino):
 
 def profundidade_limitada(origem, destino, limite=10):
     print(f"\n{'='*55}")
-    print(f"  PROFUNDIDADE LIMITADA: {origem} → {destino} (limite={limite})")
+    print(f"  PROFUNDIDADE LIMITADA: {origem} -> {destino} (limite={limite})")
     print(f"{'='*55}")
 
     iteracoes = []
@@ -117,11 +117,11 @@ def profundidade_limitada(origem, destino, limite=10):
     caminho, distancia = dls_recursivo(origem, [origem], 0, 0)
 
     if caminho:
-        print(f"\n  ✓ Destino encontrado!")
-        print(f"  Caminho: {' → '.join(caminho)}")
+        print(f"\n  [OK] Destino encontrado!")
+        print(f"  Caminho: {' -> '.join(caminho)}")
         print(f"  Distância total: {distancia} km")
     else:
-        print(f"\n  ✗ Não foi encontrado caminho dentro do limite {limite}.")
+        print(f"\n  [!] Não foi encontrado caminho dentro do limite {limite}.")
 
     return caminho, distancia, iteracoes
 
@@ -136,7 +136,7 @@ def profundidade_limitada(origem, destino, limite=10):
 
 def procura_sofrega(origem, destino):
     print(f"\n{'='*55}")
-    print(f"  PROCURA SÔFREGA (GREEDY): {origem} → {destino}")
+    print(f"  PROCURA SÔFREGA (GREEDY): {origem} -> {destino}")
     print(f"{'='*55}")
 
     # A fila guarda: (heuristica, cidade_atual, caminho, custo_real)
@@ -159,8 +159,8 @@ def procura_sofrega(origem, destino):
         num_iter += 1
 
         if cidade == destino:
-            print(f"\n  ✓ Destino encontrado!")
-            print(f"  Caminho: {' → '.join(caminho)}")
+            print(f"\n  [OK] Destino encontrado!")
+            print(f"  Caminho: {' -> '.join(caminho)}")
             print(f"  Distância total: {custo} km")
             return caminho, custo, iteracoes
 
@@ -173,7 +173,7 @@ def procura_sofrega(origem, destino):
                     custo + distancia
                 ))
 
-    print("  ✗ Não foi encontrado caminho.")
+    print("  [!] Não foi encontrado caminho.")
     return None, float('inf'), iteracoes
 
 
@@ -186,7 +186,7 @@ def procura_sofrega(origem, destino):
 
 def a_estrela(origem, destino):
     print(f"\n{'='*55}")
-    print(f"  A*: {origem} → {destino}")
+    print(f"  A*: {origem} -> {destino}")
     print(f"{'='*55}")
 
     # A fila guarda: (f, g, cidade, caminho)
@@ -213,8 +213,8 @@ def a_estrela(origem, destino):
         num_iter += 1
 
         if cidade == destino:
-            print(f"\n  ✓ Destino encontrado!")
-            print(f"  Caminho: {' → '.join(caminho)}")
+            print(f"\n  [OK] Destino encontrado!")
+            print(f"  Caminho: {' -> '.join(caminho)}")
             print(f"  Distância total: {g} km")
             return caminho, g, iteracoes
 
@@ -225,7 +225,7 @@ def a_estrela(origem, destino):
                 novo_f = novo_g + novo_h
                 heapq.heappush(fila, (novo_f, novo_g, vizinho, caminho + [vizinho]))
 
-    print("  ✗ Não foi encontrado caminho.")
+    print("  [!] Não foi encontrado caminho.")
     return None, float('inf'), iteracoes
 
 
@@ -238,7 +238,7 @@ if __name__ == "__main__":
     DESTINO = "Faro"
 
     print("\n" + "="*55)
-    print(f"  TESTE: {ORIGEM} → {DESTINO}")
+    print(f"  TESTE: {ORIGEM} -> {DESTINO}")
     print("="*55)
 
     # Testa os 4 algoritmos
@@ -259,6 +259,6 @@ if __name__ == "__main__":
     ]
     for nome, caminho, dist in resultados:
         if caminho:
-            print(f"  {nome:<25} {dist:>5} km  |  {' → '.join(caminho)}")
+            print(f"  {nome:<25} {dist:>5} km  |  {' -> '.join(caminho)}")
         else:
             print(f"  {nome:<25}  Sem caminho encontrado")
